@@ -348,13 +348,12 @@ app.post("/upload", upload.single("file"), async (req, res) => {
 app.post(
   "/createApplication",
   applicationUpload.fields([
-    { name: "photo", maxCount: 1 },
-    { name: "aadharCard", maxCount: 1 },
-    { name: "panCard", maxCount: 1 },
-    { name: "cancelCheque", maxCount: 1 },
-    { name: "gstCertificate", maxCount: 1 },
-    { name: "addressProof", maxCount: 1 },
-    { name: "otherDocuments", maxCount: 10 },
+    { name: "photo", maxCount: 1 }, // Passport size photo
+    { name: "aadharCard", maxCount: 1 }, // Aadhaar front
+    { name: "aadharBack", maxCount: 1 }, // Aadhaar back ✅ added
+    { name: "panCard", maxCount: 1 }, // PAN card
+    { name: "cancelCheque", maxCount: 1 }, // Cancelled cheque
+    { name: "otherDocuments", maxCount: 10 }, // Other docs
   ]),
   async (req, res) => {
     try {
@@ -367,6 +366,7 @@ app.post(
       // Safely extract file paths or fallback to empty string / empty array
       formData.photo = files.photo?.[0]?.path || "";
       formData.aadharCard = files.aadharCard?.[0]?.path || "";
+      formData.aadharBack = files.aadharBack?.[0]?.path || ""; // ✅ added
       formData.panCard = files.panCard?.[0]?.path || "";
       formData.cancelCheque = files.cancelCheque?.[0]?.path || "";
       formData.gstCertificate = files.gstCertificate?.[0]?.path || "";
@@ -405,7 +405,6 @@ app.post(
     }
   }
 );
-
 app.get("/getApplication", async (req, res) => {
   try {
     const applications = await ApplicationModel.find().sort({ createdAt: -1 }); // latest first

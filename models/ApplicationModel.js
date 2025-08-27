@@ -67,11 +67,10 @@ const FranchiseApplicationSchema = new mongoose.Schema({
   upiId: { type: String },
   photo: { type: String },
   aadharCard: { type: String },
+  aadharBack: { type: String },
   panCard: { type: String },
   cancelCheque: { type: String },
-  gstCertificate: { type: String },
-  addressProof: { type: String },
-  otherDocuments: [{ type: String }],
+  passport: { type: String },
   createdAt: { type: Date, default: Date.now },
 });
 
