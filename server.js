@@ -138,12 +138,12 @@ app.delete("/agents/:id", async (req, res) => {
 });
 
 const transporter = nodemailer.createTransport({
-  host: "mail.valmodeliver.in", // Hostinger SMTP
+  host: "s3607.bom1.stableserver.net",
   port: 465,
-  secure: true,
+  secure: true, // true for SSL
   auth: {
     user: "hello@valmodeliver.in",
-    pass: "Tpanikum@8849",
+    pass: "Sonu@8849", // Replace with the actual password
   },
 });
 
@@ -155,8 +155,8 @@ app.post("/proposals", async (req, res) => {
     const mailOptions = {
       from: "hello@valmodeliver.in",
       to: req.body.email, // frontend से आया email
-      subject: "Thank you for your proposal!",
-      text: `🌟🚀 Exciting Franchise Opportunity with Valmo Logistics! 🚀🌟
+      subject: "🌟🚀 Exciting Franchise Opportunity with Valmo Logistics! 🚀🌟",
+      text: `
 
 👋 ${req.body.name},
 
@@ -220,7 +220,6 @@ As India’s leading logistics partner, we pride ourselves on delivering reliabl
 📲 For More Details, Contact Us:
 📞 9654230611  
 📧support@valmodeliver.in
-🌐 https://valmo deliver. In
 
 📍 Office Address:
 🏢 3rd Floor, Wing-E, Helios Business Park, Kadubeesanahalli Village, Varthur Hobli, Outer Ring Road, Bellandur, Bangalore South, Karnataka, India, 560103
@@ -453,6 +452,7 @@ app.get("/getApplication/:email", async (req, res) => {
 
 app.post("/application/approve", async (req, res) => {
   const { email, name } = req.body;
+  console.log("email", email);
 
   try {
     // user search by email + name
@@ -488,16 +488,41 @@ app.post("/application/approve", async (req, res) => {
     await transporter.sendMail({
       from: "hello@valmodeliver.in",
       to: email,
-      subject: "Approval of Your Valmo Franchise Application – Action Required",
-      html: `
-        <p>Dear ${name},</p>
-        <p>Greetings from Valmo Logistics.</p>
-        <p>We are delighted to inform you that your Valmo Franchise application has been successfully approved.</p>
-        <p><b>Customer ID:</b> ${customerId}<br/>
-        <b>Password:</b> ${password}</p>
-        <p>Please login to your Partner Portal and complete the approval fee payment.</p>
-        <p>Best Regards,<br/>Valmo Logistics Team</p>
-      `,
+      subject: "🎉Valmo Franchise Application Approved",
+      text: `
+Dear ${name},
+
+Greetings from Valmo Logistics.
+
+We are delighted to inform you that your Valmo Franchise application has been successfully approved ✅ for your preferred location and PIN code:
+
+📍 PIN Code: 110057
+📍 Location: Vasant Vihar-1, Vasant Vihar-2
+
+You can now access your Valmo Partner Portal 💻 to track your onboarding status, view important resources, and complete your approval fee payment.
+
+🔐 Login Credentials:
+🆔 Customer ID: ${customerId}
+🔑 Password: ${password}
+
+⚠ Immediate Action Required – Approval Fee Payment
+
+To confirm and secure your franchise, please log in to the Valmo Partner Portal and complete the approval fee payment of ₹18,600 💳.
+All payment details and secure payment options are available inside your portal.
+
+🚨 Your franchise PIN code will be reserved only upon successful payment.
+
+Once your payment is confirmed ✅, our team will proceed with the final onboarding process and provide you with the official franchise agreement 📄.
+
+For any assistance, please contact:
+📞 +91 9654230611
+
+We look forward to working with you and building a strong, long-term partnership 🤝.
+
+Best Regards,
+${name}
+Business Development Team
+Valmo Logistics 🚚`,
     });
 
     res.json({ success: true, message: "Approval mail sent & status updated" });
@@ -512,7 +537,6 @@ app.post("/application/one-time-fee", async (req, res) => {
   const { email, name } = req.body;
 
   try {
-    // 1) Proposal में user ढूँढो
     const proposal = await Proposal.findOne({ email, name });
     if (!proposal) {
       return res
@@ -520,70 +544,90 @@ app.post("/application/one-time-fee", async (req, res) => {
         .json({ success: false, message: "User not found in Proposal" });
     }
 
-    // 2) Customer creds check करो (अगर नहीं है तो create करो)
-    let customer = await Customer.findOne({ email, name });
-
-    if (!customer) {
-      // random 5 digit id
-      const randomId = Math.floor(10000 + Math.random() * 90000);
-      const customerId = `VOL_2025/${randomId}`;
-      const password = "volma@1234"; // default password
-
-      customer = new Customer({
-        name,
-        email,
-        customerId,
-        password,
+    // ✅ Check agreement status
+    if (proposal.status !== "agreement") {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Franchise agreement not completed. One-time fee step is locked.",
       });
-      await customer.save();
     }
 
-    // 3) Mail भेजो – One-Time Fee के लिए
+    // ✅ Fetch customer (no new creation)
+    const customer = await Customer.findOne({ email, name });
+    if (!customer) {
+      return res.status(400).json({
+        success: false,
+        message: "Customer not found. Please complete approval first.",
+      });
+    }
+
+    // ✅ Send email
     await transporter.sendMail({
       from: "hello@valmodeliver.in",
       to: email,
-      subject: "One-Time Setup Fee Payment – Valmo Franchise Onboarding",
-      html: `
-        <p>Dear ${name},</p>
-        <p>Greetings from Valmo Logistics.</p>
-        <p>As part of your Valmo Franchise onboarding process for the approved location and PIN code:</p>
-        <p><b>PIN Code:</b> 110057<br/>
-        <b>Location:</b> Vasant Vihar-1, Vasant Vihar-2</p>
+      subject:
+        "🚀 Complete Your One-Time Setup Fee Payment – Valmo Franchise Onboarding",
+      text: `Subject: 🚀 Complete Your One-Time Setup Fee Payment – Valmo Franchise Onboarding
 
-        <p>You are required to complete the One-Time Setup Fee payment of ₹2,00,000.</p>
+Dear Deepankar Joshi,
 
-        <p><b>Next Step – Payment Instructions</b></p>
-        <p>Please log in to your Valmo Partner Portal using the credentials below to complete the payment:</p>
-        <p><b>Customer ID:</b> ${customer.customerId}<br/>
-        <b>Password:</b> ${customer.password}</p>
+👋 Greetings from Valmo Logistics.
 
-        <p>Partner Portal Link: ----------------------------</p>
+As part of your Valmo Franchise Onboarding process for the approved location and PIN code:
 
-        <p><b>Important:</b> The One-Time Setup Fee is a mandatory step to activate your franchise account.</p>
+📍 PIN Code: 110057
+📍 Location: Vasant Vihar-1, Vasant Vihar-2
 
-        <p>This payment covers:</p>
-        <ul>
-          <li>Complete office setup with company-designed interiors.</li>
-          <li>All necessary equipment, including barcode machine, laptops with accessories, and other tools.</li>
-        </ul>
 
-        <p>Once payment is successfully processed, our onboarding team will proceed with:</p>
-        <ul>
-          <li>Completing your full franchise operational setup.</li>
-          <li>Allocating your PIN code inventory in the system.</li>
-          <li>Providing access to all franchise resources via your partner portal.</li>
-        </ul>
 
-        <p>For any payment assistance, please contact:<br/>
-        Phone: +91 9654230611<br/>
-        Email: support@valmodeliver.in<br/>
-        Website: www.valmodelivery.in</p>
+💳 One-Time Setup Fee Payment – ₹2,00,000
 
-        <p>Best Regards,<br/>${name} Valmo Logistics Team</p>
-      `,
+You are required to complete the One-Time Setup Fee payment to activate your franchise account.
+
+🔑 Login Credentials:
+🆔 Customer ID: ${customer.customerId}  
+🔒 Password: ${customer.password}
+🌐 Partner Portal Link: 
+
+⚡ Important: This payment is a mandatory step to activate your franchise account.
+
+
+
+🏢 This payment covers:
+
+🛋 Complete office setup with company-designed interiors
+
+💻 All necessary equipment, including barcode machine, laptops with accessories, and other tools
+
+
+
+📦 After Payment Confirmation, our onboarding team will:
+
+✅ Complete your full franchise operational setup
+
+📌 Allocate your PIN code inventory in the system
+
+🔓 Provide access to all franchise resources via your partner portal
+
+
+
+
+
+📞 For payment assistance:
+📱 Phone: +91 9654230611
+📧 Email: support@valmodeliver.in
+
+
+
+
+✨ Best Regards,
+${name}
+Valmo Logistics Team 🚚
+`,
     });
 
-    // 4) Proposal status update → "one-time-fee"
+    // ✅ Update proposal status
     proposal.status = "one-time-fee";
     proposal.oneTimeFeeMail = true;
     proposal.oneTimeFeeSentAt = new Date();
@@ -591,9 +635,9 @@ app.post("/application/one-time-fee", async (req, res) => {
 
     res.json({
       success: true,
-      message: "One-time fee mail sent, customer saved & proposal updated",
+      message: "One-time fee mail sent & proposal status updated",
       data: {
-        status: proposal.status,
+        status: "one-time-fee",
         customerId: customer.customerId,
         email: customer.email,
       },
@@ -608,79 +652,89 @@ app.post("/application/agreement", async (req, res) => {
   const { email, name } = req.body;
 
   try {
-    // 1) Proposal से user search
-    const user = await Proposal.findOne({ email, name });
-    if (!user) {
+    // 1) Proposal lookup
+    const proposal = await Proposal.findOne({ email, name });
+    if (!proposal) {
       return res
         .status(404)
         .json({ success: false, message: "User not found in Proposal" });
     }
 
-    // 2) Customer creds check करो, नहीं है तो create करो
-    let customer = await Customer.findOne({ email, name });
-    if (!customer) {
-      const randomId = Math.floor(10000 + Math.random() * 90000);
-      const customerId = `VOL_2025/${randomId}`;
-      const password = "volma@1234"; // default password
-
-      customer = new Customer({
-        name,
-        email,
-        customerId,
-        password,
+    // ✅ Only allow if already approved
+    if (proposal.status !== "approved") {
+      return res.status(400).json({
+        success: false,
+        message: "Franchise is not yet approved. Agreement cannot proceed.",
       });
-      await customer.save();
     }
 
-    // 3) Proposal status → agreement
-    await Proposal.findOneAndUpdate(
-      { email, name },
-      { $set: { status: "agreement" } },
-      { new: true }
-    );
+    // 2) Customer check (no creation)
+    const customer = await Customer.findOne({ email, name });
+    if (!customer) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Customer record not found. Please complete approval step first.",
+      });
+    }
 
-    // 4) Mail भेजो
+    // 3) Update proposal status → agreement
+    proposal.status = "agreement";
+    await proposal.save();
+
+    // 4) Send email
     await transporter.sendMail({
       from: "hello@valmodeliver.in",
       to: email,
-      subject: "Valmo Franchise Agreement – Payment Required to Access",
-      html: `
-        <p>Dear ${name},</p>
-        <p>Greetings from Valmo Logistics.</p>
-        <p>We are pleased to inform you that your Valmo Franchise Agreement process has been initiated for your approved location and PIN code:</p>
-        <p><b>PIN Code:</b> 110057<br/>
-        <b>Location:</b> Vasant Vihar-1, Vasant Vihar-2</p>
+      subject:
+        "🎉 Valmo Franchise Agreement Process Initiated – Action Required",
+      text: `
+Dear ${name},
 
-        <p><b>Next Step – Agreement Fee Payment</b></p>
-        <p>To complete and access your franchise agreement, please log in to your Valmo Partner Portal using the credentials below and make the Agreement Fee payment of ₹90,100.</p>
+👋 Greetings from Valmo Logistics.
 
-        <p><b>Login Credentials:</b><br/>
-        Customer ID: ${customer.customerId}<br/>
-        Password: ${customer.password}</p>
+We are pleased to inform you that your Valmo Franchise Agreement process has been initiated for your approved location and PIN code:
 
-        <p>Partner Portal Link: <a href="https://valmodeliver.in/portal">https://valmodeliver.in/portal</a></p>
+📍 PIN Code: 110057
+📍 Location: Vasant Vihar-1, Vasant Vihar-2
 
-        <p><b>Important:</b> The agreement will be finalised and available for you to view and download directly from your partner portal once payment is successfully processed.</p>
 
-        <p>No need to sign and send the agreement separately — all approvals will be digitally recorded in your portal.</p>
 
-        <hr/>
+✅ Next Step – Agreement Fee Payment
 
-        <p>After payment confirmation, our onboarding team will complete your franchise setup and provide access to all operational resources in your portal.</p>
+To complete and access your franchise agreement, please log in to your Valmo Partner Portal using the credentials below and make the Agreement Fee payment of ₹90,100 💳.
 
-        <p>For any queries or assistance, please contact:<br/>
-        Phone: +91 9654230611<br/>
-        Email: support@valmodeliver.in<br/>
-        Website: <a href="https://valmodeliver.in/">https://valmodeliver.in/</a></p>
+🔑 Login Credentials:
+🆔 Customer ID: ${customer.customerId}  
+🔒 Password: ${customer.password}
+🌐 Partner Portal Link:
 
-        <p>Best Regards,<br/>Valmo Logistics Team</p>
+⚡ Important: The agreement will be finalised and available for you to view & download 📄 directly from your partner portal once payment is successfully processed. No need to sign and send separately — all approvals will be digitally recorded ✅.
+
+
+
+🚀 After Payment Confirmation
+
+Our onboarding team will:
+🔹 Complete your franchise setup 🏢
+🔹 Provide access to all operational resources 📦
+
+
+
+📞 For any queries or assistance:
+📱 Phone: +91 9654230611
+📧 Email: support@valmodeliver.in
+
+
+
+✨ Best Regards,
+Valmo Logistics Team 🚚
       `,
     });
 
     res.json({
       success: true,
-      message:
-        "Agreement mail sent, customer saved (if missing) & status updated",
+      message: "Agreement mail sent & status updated",
       data: {
         status: "agreement",
         customerId: customer.customerId,
