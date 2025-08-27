@@ -175,8 +175,8 @@ As India’s leading logistics partner, we pride ourselves on delivering reliabl
 
 
 📍 Preferred Location & PIN Code Availability 1 :
-🔹 PIN Code:  ${location}
-🔹 Location:  ${pincode}
+🔹 PIN Code:  ${pincode}
+🔹 Location:  ${location}
 
 🔥 Franchise Opportunities & Earnings 💰
 
@@ -451,16 +451,23 @@ app.get("/getApplication/:email", async (req, res) => {
 });
 
 app.post("/application/approve", async (req, res) => {
-  const { email, name, pincode, location } = req.body;
-  console.log("email", email);
+  const { email, name } = req.body;
 
   try {
-    // user search by email + name
+    // user search by email + name (Proposal me check)
     const user = await Proposal.findOne({ email, name });
     if (!user) {
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
+    }
+
+    // ✅ ApplicationModel se franchisePinCode nikalna
+    const application = await ApplicationModel.findOne({ email });
+    if (!application) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Application not found" });
     }
 
     // random 5 digit id
@@ -494,10 +501,9 @@ Dear ${name},
 
 Greetings from Valmo Logistics.
 
-We are delighted to inform you that your Valmo Franchise application has been successfully approved ✅ for your preferred location and PIN code:
+We are delighted to inform you that your Valmo Franchise application has been successfully approved ✅ for your preferred PIN code:
 
-📍 PIN Code: 110057
-📍 Location: Vasant Vihar-1, Vasant Vihar-2
+📍 PIN Code: ${application.franchisePinCode}
 
 You can now access your Valmo Partner Portal 💻 to track your onboarding status, view important resources, and complete your approval fee payment.
 
@@ -561,7 +567,12 @@ app.post("/application/one-time-fee", async (req, res) => {
         message: "Customer not found. Please complete approval first.",
       });
     }
-
+    const application = await ApplicationModel.findOne({ email });
+    if (!application) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Application not found" });
+    }
     // ✅ Send email
     await transporter.sendMail({
       from: "hello@valmodeliver.in",
@@ -576,7 +587,7 @@ Dear Deepankar Joshi,
 
 As part of your Valmo Franchise Onboarding process for the approved location and PIN code:
 
-📍 PIN Code: 110057
+📍 PIN Code: ${application.franchisePinCode}
 📍 Location: Vasant Vihar-1, Vasant Vihar-2
 
 
@@ -677,6 +688,12 @@ app.post("/application/agreement", async (req, res) => {
           "Customer record not found. Please complete approval step first.",
       });
     }
+    const application = await ApplicationModel.findOne({ email });
+    if (!application) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Application not found" });
+    }
 
     // 3) Update proposal status → agreement
     proposal.status = "agreement";
@@ -695,7 +712,7 @@ Dear ${name},
 
 We are pleased to inform you that your Valmo Franchise Agreement process has been initiated for your approved location and PIN code:
 
-📍 PIN Code: 110057
+📍 PIN Code: ${application.franchisePinCode}
 📍 Location: Vasant Vihar-1, Vasant Vihar-2
 
 
