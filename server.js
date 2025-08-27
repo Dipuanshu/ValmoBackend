@@ -148,7 +148,9 @@ const transporter = nodemailer.createTransport({
 });
 
 app.post("/proposals", async (req, res) => {
-  console.log(req.body);
+  const { location, pincode } = req.body;
+  console.log(location);
+  console.log(pincode);
   try {
     const newProposal = new Proposal(req.body);
     const savedProposal = await newProposal.save();
@@ -173,9 +175,8 @@ As India’s leading logistics partner, we pride ourselves on delivering reliabl
 
 
 📍 Preferred Location & PIN Code Availability 1 :
-🔹 PIN Code:  110057
-🔹 Location:  Vasant Vihar-1,Vasant Vihar-2
-
+🔹 PIN Code:  ${location}
+🔹 Location:  ${pincode}
 
 🔥 Franchise Opportunities & Earnings 💰
 
@@ -450,7 +451,7 @@ app.get("/getApplication/:email", async (req, res) => {
 });
 
 app.post("/application/approve", async (req, res) => {
-  const { email, name } = req.body;
+  const { email, name, pincode, location } = req.body;
   console.log("email", email);
 
   try {
