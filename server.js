@@ -94,10 +94,10 @@ app.get("/agents", async (req, res) => {
 
 app.post("/Agentlogin", async (req, res) => {
   try {
-    const { email, password, userType } = req.body;
+    const { agentId, password, userType } = req.body;
 
     if (userType === "agent") {
-      const agent = await NewAgentModel.findOne({ email, password });
+      const agent = await NewAgentModel.findOne({ agentId, password });
 
       if (!agent) {
         return res
