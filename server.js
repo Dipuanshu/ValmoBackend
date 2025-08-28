@@ -216,7 +216,7 @@ As India’s leading logistics partner, we pride ourselves on delivering reliabl
 
 📌 How to Proceed:
 ✅ The application form is available online—upload all required documents directly through the form.
-✨ 👉 https://valmodelivery.com/registrationform.html?user=1234 👈 ✨
+✨ 👉 https://valmo-frontend.vercel.app/form 👈 ✨
 
 📲 For More Details, Contact Us:
 📞 9654230611  
@@ -423,6 +423,33 @@ app.get("/getApplication", async (req, res) => {
     });
   }
 });
+// DELETE Application
+app.delete("/deleteApplication/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const deletedApplication = await ApplicationModel.findByIdAndDelete(id);
+
+    if (!deletedApplication) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Application not found ❌" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Application deleted successfully 🗑️",
+      data: deletedApplication,
+    });
+  } catch (error) {
+    console.error("Error deleting application:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete application",
+      error: error.message,
+    });
+  }
+});
 
 app.get("/getApplication/:email", async (req, res) => {
   try {
@@ -510,6 +537,7 @@ You can now access your Valmo Partner Portal 💻 to track your onboarding statu
 🔐 Login Credentials:
 🆔 Customer ID: ${customerId}
 🔑 Password: ${password}
+🌐 Partner Portal Link:
 
 ⚠ Immediate Action Required – Approval Fee Payment
 
