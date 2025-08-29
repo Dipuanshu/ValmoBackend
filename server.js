@@ -501,7 +501,7 @@ app.get("/getApplication/:email", async (req, res) => {
 
 app.post("/application/approve", async (req, res) => {
   const { email, name } = req.body;
-
+  console.log(req.body);
   try {
     // user search by email + name (Proposal me check)
     const user = await ApplicationModel.findOne({ email, fullName: name });
@@ -817,6 +817,7 @@ app.get("/customer/credentials", async (req, res) => {
     res.json({
       customerId: customer.customerId,
       password: customer.password,
+      email: customer.email,
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
