@@ -70,6 +70,11 @@ const FranchiseApplicationSchema = new mongoose.Schema({
   aadharBack: { type: String },
   panCard: { type: String },
   cancelCheque: { type: String },
+  status: { type: String, default: "pending" }, // original status field
+  // Cumulative status flags
+  approved: { type: Boolean, default: false },
+  agreementSent: { type: Boolean, default: false },
+  oneTimeFeePaid: { type: Boolean, default: false },
   passport: { type: String },
   createdAt: { type: Date, default: Date.now },
 });

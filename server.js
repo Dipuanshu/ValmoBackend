@@ -504,7 +504,7 @@ app.post("/application/approve", async (req, res) => {
 
   try {
     // user search by email + name (Proposal me check)
-    const user = await Proposal.findOne({ email, name });
+    const user = await ApplicationModel.findOne({ email, fullName: name });
     if (!user) {
       return res
         .status(404)
@@ -594,7 +594,7 @@ app.post("/application/one-time-fee", async (req, res) => {
   const { email, name } = req.body;
 
   try {
-    const proposal = await Proposal.findOne({ email, name });
+    const proposal = await ApplicationModel.findOne({ email, fullName: name });
     if (!proposal) {
       return res
         .status(404)
@@ -715,7 +715,7 @@ app.post("/application/agreement", async (req, res) => {
 
   try {
     // 1) Proposal lookup
-    const proposal = await Proposal.findOne({ email, name });
+    const proposal = await ApplicationModel.findOne({ email, fullName: name });
     if (!proposal) {
       return res
         .status(404)

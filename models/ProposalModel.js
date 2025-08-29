@@ -26,11 +26,6 @@ const proposalSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
-    status: { type: String, default: "pending" }, // original status field
-    // Cumulative status flags
-    approved: { type: Boolean, default: false },
-    agreementSent: { type: Boolean, default: false },
-    oneTimeFeePaid: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
