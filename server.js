@@ -489,6 +489,11 @@ app.post("/application/approve", async (req, res) => {
         .json({ success: false, message: "User not found" });
     }
 
+    // ✅ First update Proposal: approved flag + status
+    user.approved = true;
+    user.status = "approved";
+    await user.save();
+
     // ✅ ApplicationModel se franchisePinCode nikalna
     const application = await ApplicationModel.findOne({ email });
     if (!application) {
@@ -510,13 +515,6 @@ app.post("/application/approve", async (req, res) => {
       password,
     });
     await newCustomer.save();
-
-    // ✅ Update Proposal status → approved
-    await Proposal.findOneAndUpdate(
-      { email, name },
-      { $set: { status: "approved" } },
-      { new: true }
-    );
 
     // ✅ Send mail
     await transporter.sendMail({
@@ -559,7 +557,10 @@ Business Development Team
 Valmo Logistics 🚚`,
     });
 
-    res.json({ success: true, message: "Approval mail sent & status updated" });
+    res.json({
+      success: true,
+      message: "Proposal approved, customer created & mail sent",
+    });
   } catch (err) {
     console.error("Approval Error:", err);
     res.status(500).json({ success: false, message: err.message });
@@ -707,7 +708,7 @@ app.post("/application/agreement", async (req, res) => {
       });
     }
 
-    // 2) Customer check (no creation)
+    // 2) Customer check
     const customer = await Customer.findOne({ email, name });
     if (!customer) {
       return res.status(400).json({
@@ -716,6 +717,8 @@ app.post("/application/agreement", async (req, res) => {
           "Customer record not found. Please complete approval step first.",
       });
     }
+
+    // 3) Application check
     const application = await ApplicationModel.findOne({ email });
     if (!application) {
       return res
@@ -723,65 +726,48 @@ app.post("/application/agreement", async (req, res) => {
         .json({ success: false, message: "Application not found" });
     }
 
-    // 3) Update proposal status → agreement
+    // 4) Update proposal status → agreement & cumulative flag
     proposal.status = "agreement";
+    proposal.agreementSent = true; // cumulative flag for frontend
+    proposal.agreementSentAt = new Date();
     await proposal.save();
 
-    // 4) Send email
+    // 5) Send email
     await transporter.sendMail({
       from: "hello@valmodeliver.in",
       to: email,
       subject:
         "🎉 Valmo Franchise Agreement Process Initiated – Action Required",
-      text: `
-Dear ${name},
+      text: `Dear ${name},
 
-👋 Greetings from Valmo Logistics.
+Greetings from Valmo Logistics.
 
-We are pleased to inform you that your Valmo Franchise Agreement process has been initiated for your approved location and PIN code:
+Your Valmo Franchise Agreement process has been initiated:
 
 📍 PIN Code: ${application.franchisePinCode}
 📍 Location: Vasant Vihar-1, Vasant Vihar-2
 
-
-
 ✅ Next Step – Agreement Fee Payment
-
-To complete and access your franchise agreement, please log in to your Valmo Partner Portal using the credentials below and make the Agreement Fee payment of ₹90,100 💳.
 
 🔑 Login Credentials:
 🆔 Customer ID: ${customer.customerId}  
 🔒 Password: ${customer.password}
-🌐 Partner Portal Link:
 
-⚡ Important: The agreement will be finalised and available for you to view & download 📄 directly from your partner portal once payment is successfully processed. No need to sign and send separately — all approvals will be digitally recorded ✅.
+⚡ Important: Complete agreement fee payment to access the franchise agreement.
 
+📞 Support:
+📱 +91 9654230611
+📧 support@valmodeliver.in
 
-
-🚀 After Payment Confirmation
-
-Our onboarding team will:
-🔹 Complete your franchise setup 🏢
-🔹 Provide access to all operational resources 📦
-
-
-
-📞 For any queries or assistance:
-📱 Phone: +91 9654230611
-📧 Email: support@valmodeliver.in
-
-
-
-✨ Best Regards,
-Valmo Logistics Team 🚚
-      `,
+Best Regards,
+Valmo Logistics Team 🚚`,
     });
 
     res.json({
       success: true,
       message: "Agreement mail sent & status updated",
       data: {
-        status: "agreement",
+        status: proposal.status,
         customerId: customer.customerId,
         email: customer.email,
       },
