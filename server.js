@@ -15,6 +15,7 @@ const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const ApplicationModel = require("./models/ApplicationModel");
 const Customer = require("./models/CoustmerModel");
 const CoustmerModel = require("./models/CoustmerModel");
+const AssignedBank = require("./models/AssignedBankModel");
 dotenv.config();
 connectDB();
 
@@ -848,6 +849,43 @@ transporter.verify(function (error, success) {
     console.log("SMTP Error:", error);
   } else {
     console.log("Server is ready to send emails");
+  }
+});
+
+app.post("/assignBankDetails", async (req, res) => {
+  try {
+    const { customerEmail, bankName, accountNumber, ifscCode, bankBranch } =
+      req.body;
+
+    if (!customerEmail || !bankName) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Missing required fields" });
+    }
+
+    const assigned = new AssignedBank({
+      customerEmail,
+      bankName,
+      accountNumber,
+      ifscCode,
+      bankBranch,
+    });
+
+    await assigned.save();
+    res.json({ success: true, message: "Bank assigned successfully" });
+  } catch (err) {
+    console.error("Error assigning bank:", err);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+app.get("/assignedBanks", async (req, res) => {
+  try {
+    const banks = await AssignedBank.find();
+    res.json({ success: true, data: banks });
+  } catch (err) {
+    console.error("Error fetching assigned banks:", err);
+    res.status(500).json({ success: false, message: "Server error" });
   }
 });
 

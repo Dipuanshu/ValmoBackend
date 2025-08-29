@@ -1,0 +1,13 @@
+/** @format */
+const mongoose = require("mongoose");
+const AssignedBankSchema = new mongoose.Schema({
+  customerEmail: { type: String, required: true },
+  bankName: { type: String, required: true }, // sirf naam store hoga
+  accountNumber: { type: String }, // optional
+  ifscCode: { type: String }, // optional
+  bankBranch: { type: String }, // optional
+  qrCode: { type: String },
+  createdAt: { type: Date, default: Date.now },
+});
+
+module.exports = mongoose.model("AssignedBank", AssignedBankSchema);
