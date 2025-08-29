@@ -250,6 +250,38 @@ app.get("/application", async (req, res) => {
   }
 });
 
+app.post("/addBankDetails", async (req, res) => {
+  try {
+    const {
+      accountHolderName,
+      accountNumber,
+      ifscCode,
+      bankName,
+      branchName,
+      qrCode,
+    } = req.body;
+
+    const newBankDetails = new BankDetails({
+      accountHolderName,
+      accountNumber,
+      ifscCode,
+      bankName,
+      branchName,
+      qrCode,
+    });
+
+    const savedBankDetails = await newBankDetails.save();
+
+    res.status(201).json({
+      success: true,
+      message: "Bank details added successfully",
+      data: savedBankDetails,
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
 app.put("/addBankDetails", async (req, res) => {
   try {
     const {
