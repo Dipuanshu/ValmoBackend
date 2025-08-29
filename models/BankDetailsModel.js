@@ -29,6 +29,7 @@ const bankDetailsSchema = new mongoose.Schema(
       type: String, // QR Code image path / URL
       default: null,
     },
+    upiId: { type: String, default: "" },
   },
   { timestamps: true }
 );

@@ -250,35 +250,25 @@ app.get("/application", async (req, res) => {
   }
 });
 
-app.post("/addBankDetails", async (req, res) => {
+// routes/bank.js
+app.post("/add-bank", async (req, res) => {
+  console.log("BODY:", req.body);
+
   try {
-    const {
-      accountHolderName,
-      accountNumber,
-      ifscCode,
-      bankName,
-      branchName,
-      qrCode,
-    } = req.body;
+    const newBank = new BankDetails(req.body);
+    const savedBank = await newBank.save();
 
-    const newBankDetails = new BankDetails({
-      accountHolderName,
-      accountNumber,
-      ifscCode,
-      bankName,
-      branchName,
-      qrCode,
-    });
-
-    const savedBankDetails = await newBankDetails.save();
-
-    res.status(201).json({
-      success: true,
-      message: "Bank details added successfully",
-      data: savedBankDetails,
-    });
+    res.status(201).json(savedBank);
+    console.log("Response sent successfully");
+    // Do not call return here on purpose to see if error shows up
   } catch (err) {
-    res.status(400).json({ success: false, error: err.message });
+    console.error("ERROR:", err);
+
+    if (err.code === 11000) {
+      return res.status(400).json({ error: "Account number already exists." });
+    }
+
+    return res.status(500).json({ error: "Internal server error." });
   }
 });
 
@@ -812,8 +802,13 @@ Valmo Logistics Team 🚚`,
 
 app.get("/customer/credentials", async (req, res) => {
   try {
-    const { email } = req.query; // ?email=...
-    const customer = await Customer.findOne({ email });
+    const { customerId } = req.query; // ?customerId=...
+
+    if (!customerId) {
+      return res.status(400).json({ message: "Customer ID is required" });
+    }
+
+    const customer = await Customer.findOne({ customerId });
 
     if (!customer) {
       return res.status(404).json({ message: "Customer not found" });
