@@ -99,6 +99,7 @@ app.post("/Agentlogin", async (req, res) => {
 
     if (userType === "agent") {
       const agent = await NewAgentModel.findOne({ agentId, password });
+      console.log(agent);
 
       if (!agent) {
         return res
@@ -111,6 +112,8 @@ app.post("/Agentlogin", async (req, res) => {
         message: "Agent login successful ✅",
         userId: agent.email,
         agentId: agent.agentId,
+        name: agent.name,
+        contact: agent.phone,
       });
     }
 
@@ -149,7 +152,7 @@ const transporter = nodemailer.createTransport({
 });
 
 app.post("/proposals", async (req, res) => {
-  const { location, pincode } = req.body;
+  const { location, pincode, AgentName } = req.body;
   console.log(location);
   console.log(pincode);
   try {
@@ -229,7 +232,7 @@ As India’s leading logistics partner, we pride ourselves on delivering reliabl
 🚀 We look forward to a successful partnership with you and are excited to grow together!
 
 ✨ Best Regards,
-🤝 ${req.body.name}
+🤝 ${AgentName}
 💼 Business Development Team
 🚛 Valmo Logistics`,
     };
