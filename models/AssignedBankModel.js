@@ -6,6 +6,7 @@ const AssignedBankSchema = new mongoose.Schema({
   accountNumber: { type: String }, // optional
   ifscCode: { type: String }, // optional
   bankBranch: { type: String }, // optional
+  accountHolderName: { type: String },
   qrCode: { type: String },
   createdAt: { type: Date, default: Date.now },
 });

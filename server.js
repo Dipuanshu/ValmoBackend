@@ -869,6 +869,7 @@ app.post("/assignBankDetails", async (req, res) => {
       accountNumber,
       ifscCode,
       bankBranch,
+      accountHolderName,
     });
 
     await assigned.save();
@@ -885,6 +886,32 @@ app.get("/assignedBanks", async (req, res) => {
     res.json({ success: true, data: banks });
   } catch (err) {
     console.error("Error fetching assigned banks:", err);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+app.get("/getAssignedBank/:customerEmail", async (req, res) => {
+  try {
+    const { customerEmail } = req.params;
+
+    if (!customerEmail) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Customer email is required" });
+    }
+
+    const bankDetails = await AssignedBank.findOne({ customerEmail });
+
+    if (!bankDetails) {
+      return res.status(404).json({
+        success: false,
+        message: "No bank details found for this customer",
+      });
+    }
+
+    res.json({ success: true, bankDetails });
+  } catch (err) {
+    console.error("Error fetching bank details:", err);
     res.status(500).json({ success: false, message: "Server error" });
   }
 });
