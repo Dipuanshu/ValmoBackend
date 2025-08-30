@@ -870,6 +870,7 @@ app.post("/assignBankDetails", async (req, res) => {
       ifscCode,
       bankBranch,
       accountHolderName,
+      qrCode,
     });
 
     await assigned.save();
