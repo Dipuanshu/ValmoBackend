@@ -81,6 +81,26 @@ app.post("/agents", async (req, res) => {
   }
 });
 
+// get agent by name (via URL param)
+app.get("/agent/:value", async (req, res) => {
+  try {
+    const { value } = req.params;
+
+    const agent = await NewAgentModel.findOne({
+      $or: [{ agentId: value }, { email: value }],
+    });
+
+    if (!agent) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Agent not found ❌" });
+    }
+
+    res.json({ success: true, agent });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 app.get("/agents", async (req, res) => {
   try {
     const agents = await NewAgentModel.find();
@@ -152,7 +172,7 @@ const transporter = nodemailer.createTransport({
 });
 
 app.post("/proposals", async (req, res) => {
-  const { location, pincode, AgentName } = req.body;
+  const { location, pincode, AgentName, Contact } = req.body;
   console.log(location);
   console.log(pincode);
   try {
@@ -223,8 +243,8 @@ As India’s leading logistics partner, we pride ourselves on delivering reliabl
 ✨ 👉 https://valmo-frontend.vercel.app/form 👈 ✨
 
 📲 For More Details, Contact Us:
-📞 9654230611  
-📧support@valmodeliver.in
+📞 ${Contact} 
+📧 hello@valmodeliver.in
 
 📍 Office Address:
 🏢 3rd Floor, Wing-E, Helios Business Park, Kadubeesanahalli Village, Varthur Hobli, Outer Ring Road, Bellandur, Bangalore South, Karnataka, India, 560103
@@ -504,7 +524,7 @@ app.get("/getApplication/:email", async (req, res) => {
 });
 
 app.post("/application/approve", async (req, res) => {
-  const { email, name } = req.body;
+  const { email, name, agentName, agentContact } = req.body;
   console.log(req.body);
   try {
     // user search by email + name (Proposal me check)
@@ -573,12 +593,13 @@ All payment details and secure payment options are available inside your portal.
 Once your payment is confirmed ✅, our team will proceed with the final onboarding process and provide you with the official franchise agreement 📄.
 
 For any assistance, please contact:
-📞 +91 9654230611
+📞 ${agentContact}
+📧 hello@valmodeliver.in
 
 We look forward to working with you and building a strong, long-term partnership 🤝.
 
 Best Regards,
-${name}
+${agentName}
 Business Development Team
 Valmo Logistics 🚚`,
     });
@@ -595,7 +616,7 @@ Valmo Logistics 🚚`,
 
 // One-Time Fee (Registration) mail + status update
 app.post("/application/one-time-fee", async (req, res) => {
-  const { email, name } = req.body;
+  const { email, name, agentName, agentContact } = req.body;
 
   try {
     const proposal = await ApplicationModel.findOne({ email, fullName: name });
@@ -634,18 +655,14 @@ app.post("/application/one-time-fee", async (req, res) => {
       to: email,
       subject:
         "🚀 Complete Your One-Time Setup Fee Payment – Valmo Franchise Onboarding",
-      text: `Subject: 🚀 Complete Your One-Time Setup Fee Payment – Valmo Franchise Onboarding
-
-Dear Deepankar Joshi,
+      text: `
+Dear ${name},
 
 👋 Greetings from Valmo Logistics.
 
 As part of your Valmo Franchise Onboarding process for the approved location and PIN code:
 
 📍 PIN Code: ${application.franchisePinCode}
-📍 Location: Vasant Vihar-1, Vasant Vihar-2
-
-
 
 💳 One-Time Setup Fee Payment – ₹2,00,000
 
@@ -681,14 +698,14 @@ You are required to complete the One-Time Setup Fee payment to activate your fra
 
 
 📞 For payment assistance:
-📱 Phone: +91 9654230611
-📧 Email: support@valmodeliver.in
+📱 Phone: ${agentContact}
+📧 Email: hello@valmodeliver.in
 
 
 
 
 ✨ Best Regards,
-${name}
+${agentName}
 Valmo Logistics Team 🚚
 `,
     });
@@ -714,8 +731,21 @@ Valmo Logistics Team 🚚
   }
 });
 
+app.get("/pincode/:code", async (req, res) => {
+  try {
+    const { code } = req.params;
+    const response = await fetch(
+      `https://api.postalpincode.in/pincode/${code}`
+    );
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch pincode data" });
+  }
+});
+
 app.post("/application/agreement", async (req, res) => {
-  const { email, name } = req.body;
+  const { email, name, agentContact, agentName } = req.body;
 
   try {
     // 1) Proposal lookup
@@ -771,7 +801,6 @@ Greetings from Valmo Logistics.
 Your Valmo Franchise Agreement process has been initiated:
 
 📍 PIN Code: ${application.franchisePinCode}
-📍 Location: Vasant Vihar-1, Vasant Vihar-2
 
 ✅ Next Step – Agreement Fee Payment
 
@@ -782,10 +811,11 @@ Your Valmo Franchise Agreement process has been initiated:
 ⚡ Important: Complete agreement fee payment to access the franchise agreement.
 
 📞 Support:
-📱 +91 9654230611
-📧 support@valmodeliver.in
+📱 ${agentContact}
+📧 hello@valmodeliver.in
 
 Best Regards,
+${agentName}
 Valmo Logistics Team 🚚`,
     });
 
