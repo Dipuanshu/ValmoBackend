@@ -52,11 +52,11 @@ const appStorage = new CloudinaryStorage({
 });
 const applicationUpload = multer({ storage: appStorage });
 
-app.get("/", async (req, res) => {
+app.get("/api", async (req, res) => {
   res.send("This is check");
 });
 
-app.post("/agents", async (req, res) => {
+app.post("/api/agents", async (req, res) => {
   try {
     const { name, phone, agentId, email, password } = req.body;
 
@@ -83,7 +83,7 @@ app.post("/agents", async (req, res) => {
 });
 
 // get agent by name (via URL param)
-app.get("/agent/:value", async (req, res) => {
+app.get("/api/agent/:value", async (req, res) => {
   try {
     const { value } = req.params;
 
@@ -102,7 +102,7 @@ app.get("/agent/:value", async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 });
-app.get("/agents", async (req, res) => {
+app.get("/api/agents", async (req, res) => {
   try {
     const agents = await NewAgentModel.find();
     res.status(200).json(agents);
@@ -114,7 +114,7 @@ app.get("/agents", async (req, res) => {
   }
 });
 
-app.post("/Agentlogin", async (req, res) => {
+app.post("/api/Agentlogin", async (req, res) => {
   try {
     const { agentId, password, userType } = req.body;
 
@@ -148,7 +148,7 @@ app.post("/Agentlogin", async (req, res) => {
   }
 });
 
-app.delete("/agents/:id", async (req, res) => {
+app.delete("/api/agents/:id", async (req, res) => {
   try {
     const { id } = req.params;
     const result = await NewAgentModel.deleteOne({ _id: id });
@@ -172,7 +172,7 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-app.post("/proposals", async (req, res) => {
+app.post("/api/proposals", async (req, res) => {
   const { location, pincode, AgentName, Contact } = req.body;
   console.log(location);
   console.log(pincode);
@@ -266,7 +266,7 @@ As India’s leading logistics partner, we pride ourselves on delivering reliabl
   }
 });
 
-app.get("/application", async (req, res) => {
+app.get("/api/application", async (req, res) => {
   try {
     const proposals = await Proposal.find().sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: proposals });
@@ -276,7 +276,7 @@ app.get("/application", async (req, res) => {
 });
 
 // routes/bank.js
-app.post("/add-bank", async (req, res) => {
+app.post("/api/add-bank", async (req, res) => {
   try {
     const bank = new BankDetails(req.body);
     await bank.save();
@@ -294,7 +294,7 @@ app.post("/add-bank", async (req, res) => {
   }
 });
 
-app.put("/update-bank/:id", async (req, res) => {
+app.put("/api/update-bank/:id", async (req, res) => {
   try {
     const { id } = req.params; // bank ka id URL se aayega
     const { accountHolderName, accountNumber, ifscCode, bankName, branchName } =
@@ -330,7 +330,7 @@ app.put("/update-bank/:id", async (req, res) => {
 });
 
 /* --- Get Latest Bank Details --- */
-app.get("/bankDetails", async (req, res) => {
+app.get("/api/bankDetails", async (req, res) => {
   try {
     const bankDetails = await BankDetails.find().sort({ createdAt: -1 }); // sab record milenge
     res.status(200).json({ success: true, data: bankDetails });
@@ -340,7 +340,7 @@ app.get("/bankDetails", async (req, res) => {
 });
 
 /* --- Update Bank Details with new QR Code --- */
-app.put("/updateQR", upload.single("qrCode"), async (req, res) => {
+app.put("/api/updateQR", upload.single("qrCode"), async (req, res) => {
   console.log("update QR call");
   try {
     if (!req.file) {
@@ -372,7 +372,7 @@ app.put("/updateQR", upload.single("qrCode"), async (req, res) => {
     res.status(500).json({ success: false, error: err.message });
   }
 });
-app.get("/bankQr", async (req, res) => {
+app.get("/api/bankQr", async (req, res) => {
   try {
     const bankQr = await BankQr.find().sort({ createdAt: -1 });
     res.status(200).json({ success: true, data: bankQr });
@@ -381,7 +381,7 @@ app.get("/bankQr", async (req, res) => {
   }
 });
 
-app.post("/upload", upload.single("file"), async (req, res) => {
+app.post("/api/upload", upload.single("file"), async (req, res) => {
   try {
     // 1. Cloudinary pe upload
     const result = await cloudinary.uploader.upload(req.file.path);
@@ -402,7 +402,7 @@ app.post("/upload", upload.single("file"), async (req, res) => {
 });
 
 app.post(
-  "/createApplication",
+  "/api/createApplication",
   applicationUpload.fields([
     { name: "photo", maxCount: 1 }, // Passport size photo
     { name: "aadharCard", maxCount: 1 }, // Aadhaar front
@@ -461,7 +461,7 @@ app.post(
     }
   }
 );
-app.get("/getApplication", async (req, res) => {
+app.get("/api/getApplication", async (req, res) => {
   try {
     const applications = await ApplicationModel.find().sort({ createdAt: -1 }); // latest first
     res.status(200).json({
@@ -479,7 +479,7 @@ app.get("/getApplication", async (req, res) => {
   }
 });
 // DELETE Application
-app.delete("/deleteApplication/:id", async (req, res) => {
+app.delete("/api/deleteApplication/:id", async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -506,7 +506,7 @@ app.delete("/deleteApplication/:id", async (req, res) => {
   }
 });
 
-app.get("/getApplication/:email", async (req, res) => {
+app.get("/api/getApplication/:email", async (req, res) => {
   try {
     const email = req.params.email;
     const application = await Proposal.findOne({ email }).sort({
@@ -532,7 +532,7 @@ app.get("/getApplication/:email", async (req, res) => {
   }
 });
 
-app.post("/application/approve", async (req, res) => {
+app.post("/api/application/approve", async (req, res) => {
   const { email, name, agentName, agentContact } = req.body;
   console.log(req.body);
   try {
@@ -624,7 +624,7 @@ Valmo Logistics 🚚`,
 });
 
 // One-Time Fee (Registration) mail + status update
-app.post("/application/one-time-fee", async (req, res) => {
+app.post("/api/application/one-time-fee", async (req, res) => {
   const { email, name, agentName, agentContact } = req.body;
 
   try {
@@ -740,7 +740,7 @@ Valmo Logistics Team 🚚
   }
 });
 
-app.get("/pincode/:code", async (req, res) => {
+app.get("/api/pincode/:code", async (req, res) => {
   try {
     const { code } = req.params;
     const response = await fetch(
@@ -753,7 +753,7 @@ app.get("/pincode/:code", async (req, res) => {
   }
 });
 
-app.post("/application/agreement", async (req, res) => {
+app.post("/api/application/agreement", async (req, res) => {
   const { email, name, agentContact, agentName } = req.body;
 
   try {
@@ -843,7 +843,7 @@ Valmo Logistics Team 🚚`,
   }
 });
 
-app.get("/customer/credentials", async (req, res) => {
+app.get("/api/customer/credentials", async (req, res) => {
   try {
     const { customerId } = req.query; // ?customerId=...
 
@@ -867,7 +867,7 @@ app.get("/customer/credentials", async (req, res) => {
   }
 });
 
-app.get("/getApplication/email/:email", async (req, res) => {
+app.get("/api/getApplication/email/:email", async (req, res) => {
   try {
     const { email } = req.params;
 
@@ -894,7 +894,7 @@ transporter.verify(function (error, success) {
   }
 });
 
-app.post("/assignBankDetails", async (req, res) => {
+app.post("/api/assignBankDetails", async (req, res) => {
   try {
     const { customerEmail, bankName, accountNumber, ifscCode, bankBranch } =
       req.body;
@@ -923,7 +923,7 @@ app.post("/assignBankDetails", async (req, res) => {
   }
 });
 
-app.get("/assignedBanks", async (req, res) => {
+app.get("/api/assignedBanks", async (req, res) => {
   try {
     const banks = await AssignedBank.find();
     res.json({ success: true, data: banks });
@@ -933,7 +933,7 @@ app.get("/assignedBanks", async (req, res) => {
   }
 });
 
-app.get("/getAssignedBank/:customerEmail", async (req, res) => {
+app.get("/api/getAssignedBank/:customerEmail", async (req, res) => {
   try {
     const { customerEmail } = req.params;
 
