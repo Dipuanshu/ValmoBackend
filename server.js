@@ -16,6 +16,7 @@ const ApplicationModel = require("./models/ApplicationModel");
 const Customer = require("./models/CoustmerModel");
 const CoustmerModel = require("./models/CoustmerModel");
 const AssignedBank = require("./models/AssignedBankModel");
+const BankQr = require("./models/BankQr");
 dotenv.config();
 connectDB();
 
@@ -166,8 +167,8 @@ const transporter = nodemailer.createTransport({
   port: 465,
   secure: true, // true for SSL
   auth: {
-    user: "hello@valmodeliver.in",
-    pass: "Sonu@8849", // Replace with the actual password
+    user: process.env.MAIL_USER,
+    pass: process.env.MAIL_PASS, // Replace with the actual password
   },
 });
 
@@ -276,56 +277,54 @@ app.get("/application", async (req, res) => {
 
 // routes/bank.js
 app.post("/add-bank", async (req, res) => {
-  console.log("BODY:", req.body);
-
   try {
-    const newBank = new BankDetails(req.body);
-    const savedBank = await newBank.save();
-
-    res.status(201).json(savedBank);
-    console.log("Response sent successfully");
-    // Do not call return here on purpose to see if error shows up
+    const bank = new BankDetails(req.body);
+    await bank.save();
+    res.status(200).json({
+      success: true,
+      message: "Bank details saved successfully",
+      data: bank,
+    });
   } catch (err) {
-    console.error("ERROR:", err);
-
-    if (err.code === 11000) {
-      return res.status(400).json({ error: "Account number already exists." });
-    }
-
-    return res.status(500).json({ error: "Internal server error." });
+    console.error("Error saving bank:", err);
+    res.status(400).json({
+      success: false,
+      error: err.message,
+    });
   }
 });
 
-app.put("/addBankDetails", async (req, res) => {
+app.put("/update-bank/:id", async (req, res) => {
   try {
-    const {
-      accountHolderName,
-      accountNumber,
-      ifscCode,
-      bankName,
-      branchName,
-      qrCode,
-    } = req.body;
+    const { id } = req.params; // bank ka id URL se aayega
+    const { accountHolderName, accountNumber, ifscCode, bankName, branchName } =
+      req.body;
 
-    const updated = await BankDetails.findOneAndUpdate(
-      {}, // filter -> ek hi record ke liye
+    const updated = await BankDetails.findByIdAndUpdate(
+      id, // yahan se id ke base par update hoga
       {
         accountHolderName,
         accountNumber,
         ifscCode,
         bankName,
         branchName,
-        qrCode,
       },
-      { new: true, upsert: true }
+      { new: true } // new:true => updated document return karega
     );
+
+    if (!updated) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Bank not found ❌" });
+    }
 
     res.status(200).json({
       success: true,
-      message: "Bank details updated successfully",
+      message: "Bank details updated successfully ✅",
       data: updated,
     });
   } catch (err) {
+    console.error("Update error:", err);
     res.status(400).json({ success: false, error: err.message });
   }
 });
@@ -333,7 +332,7 @@ app.put("/addBankDetails", async (req, res) => {
 /* --- Get Latest Bank Details --- */
 app.get("/bankDetails", async (req, res) => {
   try {
-    const bankDetails = await BankDetails.findOne().sort({ createdAt: -1 });
+    const bankDetails = await BankDetails.find().sort({ createdAt: -1 }); // sab record milenge
     res.status(200).json({ success: true, data: bankDetails });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -350,21 +349,34 @@ app.put("/updateQR", upload.single("qrCode"), async (req, res) => {
         .json({ success: false, error: "QR code file missing" });
     }
 
-    // Update last record (example)
-    const lastRecord = await BankDetails.findOne().sort({ createdAt: -1 });
+    // Cloudinary pe upload
+    const result = await cloudinary.uploader.upload(req.file.path);
+
+    // Local temp file delete
+    fs.unlinkSync(req.file.path);
+
+    // BankQr me last record update karo
+    const lastRecord = await BankQr.findOne().sort({ createdAt: -1 });
     if (!lastRecord) {
       return res
         .status(404)
-        .json({ success: false, error: "No bank details found to update" });
+        .json({ success: false, error: "No QR record found to update" });
     }
-    console.log("Uploaded file:", req.file); // <-- ADD THIS
-    console.log("Uploaded file (JSON):", JSON.stringify(req.file, null, 2));
-    lastRecord.qrCode = req.file.path;
+
+    lastRecord.qrCode = result.secure_url;
     await lastRecord.save();
 
     res.status(200).json({ success: true, data: lastRecord });
   } catch (err) {
     console.error("❌ Error in /updateQR:", err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+app.get("/bankQr", async (req, res) => {
+  try {
+    const bankQr = await BankQr.find().sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: bankQr });
+  } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -377,15 +389,12 @@ app.post("/upload", upload.single("file"), async (req, res) => {
     // 2. Local temp file delete
     fs.unlinkSync(req.file.path);
 
-    // 3. MongoDB me save/update karo
-    const updated = await BankDetails.findOneAndUpdate(
-      {},
-      { qrCode: result.secure_url },
-      { new: true, upsert: true }
-    );
+    // 3. BankQr collection me save karo (upsert nahi, naya record bhi ban sakta hai)
+    const newQr = new BankQr({ qrCode: result.secure_url });
+    await newQr.save();
 
-    // 4. Frontend ko return karo (✅ success flag add kar diya)
-    res.json({ success: true, url: result.secure_url, data: updated });
+    // 4. Response bhejo
+    res.json({ success: true, url: result.secure_url, data: newQr });
   } catch (err) {
     console.error("Upload error:", err);
     res.status(500).json({ success: false, error: err.message });
