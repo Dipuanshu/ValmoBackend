@@ -461,6 +461,95 @@ app.post(
     }
   }
 );
+app.put(
+  "/api/updateApplication/:email",
+  applicationUpload.fields([
+    { name: "photo", maxCount: 1 }, // Passport size photo
+    { name: "aadharCard", maxCount: 1 }, // Aadhaar front
+    { name: "aadharBack", maxCount: 1 }, // Aadhaar back
+    { name: "panCard", maxCount: 1 }, // PAN card
+    { name: "cancelCheque", maxCount: 1 }, // Cancelled cheque
+    { name: "otherDocuments", maxCount: 10 }, // Other docs
+  ]),
+  async (req, res) => {
+    try {
+      const { email } = req.params;
+
+      if (!email) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Email is required for update" });
+      }
+
+      // Defensive: ensure req.body is always an object
+      const formData = req.body || {};
+
+      // Defensive: ensure req.files is always an object
+      const files = req.files || {};
+
+      // Replace file fields if new files uploaded
+      if (files.photo) formData.photo = files.photo[0].path;
+      if (files.aadharCard) formData.aadharCard = files.aadharCard[0].path;
+      if (files.aadharBack) formData.aadharBack = files.aadharBack[0].path;
+      if (files.panCard) formData.panCard = files.panCard[0].path;
+      if (files.cancelCheque)
+        formData.cancelCheque = files.cancelCheque[0].path;
+      if (files.gstCertificate)
+        formData.gstCertificate = files.gstCertificate[0].path;
+      if (files.addressProof)
+        formData.addressProof = files.addressProof[0].path;
+      if (files.otherDocuments)
+        formData.otherDocuments = files.otherDocuments.map((f) => f.path);
+
+      // Convert boolean strings to actual booleans
+      if (formData.hasLoans !== undefined)
+        formData.hasLoans = formData.hasLoans === "true";
+      if (formData.hasCommercialVehicles !== undefined)
+        formData.hasCommercialVehicles =
+          formData.hasCommercialVehicles === "true";
+      if (formData.isFamiliarWithLogistics !== undefined)
+        formData.isFamiliarWithLogistics =
+          formData.isFamiliarWithLogistics === "true";
+      if (formData.hasLogisticsExperience !== undefined)
+        formData.hasLogisticsExperience =
+          formData.hasLogisticsExperience === "true";
+      if (formData.hasOtherFranchise !== undefined)
+        formData.hasOtherFranchise = formData.hasOtherFranchise === "true";
+      if (formData.hasLegalIssues !== undefined)
+        formData.hasLegalIssues = formData.hasLegalIssues === "true";
+
+      // Convert numeric fields safely
+      if (formData.numberOfEmployees !== undefined)
+        formData.numberOfEmployees = Number(formData.numberOfEmployees) || 0;
+      if (formData.staffCount !== undefined)
+        formData.staffCount = Number(formData.staffCount) || 0;
+
+      // Update the application
+      const updatedApplication = await ApplicationModel.findOneAndUpdate(
+        { email },
+        { $set: formData },
+        { new: true }
+      );
+
+      if (!updatedApplication) {
+        return res.status(404).json({
+          success: false,
+          message: "No application found with this email",
+        });
+      }
+
+      res.json({
+        success: true,
+        message: "Application updated successfully ✅",
+        data: updatedApplication,
+      });
+    } catch (error) {
+      console.error("❌ Error updating application:", error);
+      res.status(400).json({ success: false, message: error.message });
+    }
+  }
+);
+
 app.get("/api/getApplication", async (req, res) => {
   try {
     const applications = await ApplicationModel.find().sort({ createdAt: -1 }); // latest first
@@ -896,14 +985,15 @@ transporter.verify(function (error, success) {
 
 app.post("/api/assignBankDetails", async (req, res) => {
   try {
-    const { customerEmail, bankName, accountNumber, ifscCode, bankBranch } =
-      req.body;
-
-    if (!customerEmail || !bankName) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Missing required fields" });
-    }
+    const {
+      customerEmail,
+      bankName,
+      accountNumber,
+      ifscCode,
+      bankBranch,
+      accountHolderName,
+      qrCode,
+    } = req.body;
 
     const assigned = new AssignedBank({
       customerEmail,
