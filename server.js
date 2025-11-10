@@ -163,7 +163,7 @@ app.delete("/api/agents/:id", async (req, res) => {
 });
 
 const transporter = nodemailer.createTransport({
-  host: "s3607.bom1.stableserver.net",
+  host: "smtp.gmail.com",
   port: 465,
   secure: true, // true for SSL
   auth: {
@@ -180,7 +180,7 @@ app.post("/api/proposals", async (req, res) => {
     const newProposal = new Proposal(req.body);
     const savedProposal = await newProposal.save();
     const mailOptions = {
-      from: "hello@valmodeliver.in",
+      from: "sanjaypandey26000@gmail.com",
       to: req.body.email, // frontend से आया email
       subject: "🌟🚀 Exciting Franchise Opportunity with Valmo Logistics! 🚀🌟",
       text: `
@@ -245,7 +245,7 @@ As India’s leading logistics partner, we pride ourselves on delivering reliabl
 
 📲 For More Details, Contact Us:
 📞 ${Contact} 
-📧 hello@valmodeliver.in
+📧 sanjaypandey26000@gmail.com
 
 📍 Office Address:
 🏢 3rd Floor, Wing-E, Helios Business Park, Kadubeesanahalli Village, Varthur Hobli, Outer Ring Road, Bellandur, Bangalore South, Karnataka, India, 560103
@@ -633,11 +633,6 @@ app.post("/api/application/approve", async (req, res) => {
         .json({ success: false, message: "User not found" });
     }
 
-    // ✅ First update Proposal: approved flag + status
-    user.approved = true;
-    user.status = "approved";
-    await user.save();
-
     // ✅ ApplicationModel se franchisePinCode nikalna
     const application = await ApplicationModel.findOne({ email });
     if (!application) {
@@ -662,7 +657,7 @@ app.post("/api/application/approve", async (req, res) => {
 
     // ✅ Send mail
     await transporter.sendMail({
-      from: "hello@valmodeliver.in",
+      from: "sanjaypandey26000@gmail.com",
       to: email,
       subject: "🎉Valmo Franchise Application Approved",
       text: `
@@ -692,7 +687,7 @@ Once your payment is confirmed ✅, our team will proceed with the final onboard
 
 For any assistance, please contact:
 📞 ${agentContact}
-📧 hello@valmodeliver.in
+📧 sanjaypandey26000@gmail.com
 
 We look forward to working with you and building a strong, long-term partnership 🤝.
 
@@ -706,6 +701,11 @@ Valmo Logistics 🚚`,
       success: true,
       message: "Proposal approved, customer created & mail sent",
     });
+
+    // ✅ First update Proposal: approved flag + status
+    user.approved = true;
+    user.status = "approved";
+    await user.save();
   } catch (err) {
     console.error("Approval Error:", err);
     res.status(500).json({ success: false, message: err.message });
@@ -749,7 +749,7 @@ app.post("/api/application/one-time-fee", async (req, res) => {
     }
     // ✅ Send email
     await transporter.sendMail({
-      from: "hello@valmodeliver.in",
+      from: "sanjaypandey26000@gmail.com",
       to: email,
       subject:
         "🚀 Complete Your One-Time Setup Fee Payment – Valmo Franchise Onboarding",
@@ -797,7 +797,7 @@ You are required to complete the One-Time Setup Fee payment to activate your fra
 
 📞 For payment assistance:
 📱 Phone: ${agentContact}
-📧 Email: hello@valmodeliver.in
+📧 Email: sanjaypandey26000@gmail.com
 
 
 
@@ -888,7 +888,7 @@ app.post("/api/application/agreement", async (req, res) => {
 
     // 5) Send email
     await transporter.sendMail({
-      from: "hello@valmodeliver.in",
+      from: "sanjaypandey26000@gmail.com",
       to: email,
       subject:
         "🎉 Valmo Franchise Agreement Process Initiated – Action Required",
@@ -910,7 +910,7 @@ Your Valmo Franchise Agreement process has been initiated:
 
 📞 Support:
 📱 ${agentContact}
-📧 hello@valmodeliver.in
+📧 sanjaypandey26000@gmail.com
 
 Best Regards,
 ${agentName}
